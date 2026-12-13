@@ -1,6 +1,6 @@
 // Service worker sederhana: supaya aplikasi bisa dibuka tanpa internet.
 // Versi baru dari file akan terpakai pada pembukaan berikutnya.
-const NAMA_CACHE = 'keuangan-v1';
+const NAMA_CACHE = 'keuangan-v3';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

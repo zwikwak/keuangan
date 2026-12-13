@@ -13,17 +13,18 @@
   @media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#1a212a;--text:#e8edf2;--muted:#8d99a6;--green:#2dd4bf;--red:#f87171;--amber:#fbbf24;--line:#2a333e}}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);padding:12px 12px 40px;max-width:520px;margin-inline:auto}
+  @media (min-width:900px){body{max-width:680px;padding-top:24px}}
   .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   h1{font-size:18px;margin:4px 0 12px}
   h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   input,select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
   .toggle{display:flex;gap:6px}
-  .toggle button{flex:1;padding:12px 4px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+  .toggle button{flex:1;padding:12px 4px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}
   .toggle button.on.keluar{background:var(--red);color:#fff;border-color:var(--red)}
   .toggle button.on.masuk{background:var(--green);color:#fff;border-color:var(--green)}
   .toggle button.on.utang{background:var(--amber);color:#fff;border-color:var(--amber)}
-  .save{width:100%;margin-top:14px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--green);color:#fff}
+  .save{width:100%;margin-top:14px;padding:14px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--green);color:#fff;cursor:pointer}
   .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .sum div{background:var(--bg);border-radius:10px;padding:10px}
   .sum small{color:var(--muted);font-size:12px}
@@ -36,19 +37,28 @@
   .row .n{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .row small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis}
   .row .r{text-align:right;white-space:nowrap}
-  .del{border:0;background:none;color:var(--muted);font-size:18px;padding:6px}
+  .del{border:0;background:none;color:var(--muted);font-size:18px;padding:6px;cursor:pointer}
   .bar{height:6px;border-radius:3px;background:var(--line);margin-top:4px}
   .bar i{display:block;height:100%;border-radius:3px;background:var(--red)}
   .tools{display:flex;gap:8px}
-  .tools button{flex:1;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px}
+  .tools button{flex:1;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:14px;cursor:pointer}
   .empty{color:var(--muted);font-size:14px;text-align:center;padding:12px}
   .orang{margin-bottom:12px}
   .orang .h{display:flex;justify-content:space-between;font-weight:600;padding-bottom:4px;border-bottom:2px solid var(--line)}
-  .lunas-btn{border:1px solid var(--green);color:var(--green);background:none;border-radius:8px;padding:6px 10px;font-size:13px}
+  .lunas-btn{border:1px solid var(--green);color:var(--green);background:none;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
   .done .n{text-decoration:line-through;color:var(--muted)}
   .sub{font-size:13px;color:var(--muted);margin:14px 0 4px}
-  .btn-utama{width:100%;margin-top:12px;padding:13px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:var(--green);color:#fff}
+  .btn-utama{width:100%;margin-top:12px;padding:13px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:var(--green);color:#fff;cursor:pointer}
   .status{font-size:13px;color:var(--muted);margin-top:10px;min-height:18px}
+
+  /* ===== Layar kunci PIN ===== */
+  #kunci{display:none;position:fixed;inset:0;background:var(--bg);z-index:10;align-items:center;justify-content:center;padding:24px}
+  body.terkunci>*:not(#kunci){display:none!important}
+  body.terkunci #kunci{display:flex}
+  #kunci .kotak{width:100%;max-width:320px;text-align:center}
+  #kunci .ikon{font-size:44px;margin-bottom:6px}
+  #kunci input{text-align:center;font-size:22px;letter-spacing:6px;margin-top:14px}
+  #kunci .salah{color:var(--red);font-size:14px;min-height:20px;margin-top:10px}
 
   /* ===== Laporan PDF (hanya muncul saat dicetak) ===== */
   #laporan{display:none}
@@ -79,6 +89,20 @@
 </style>
 </head>
 <body>
+<script>
+// Dijalankan paling awal supaya isi aplikasi tidak sempat terlihat sebelum PIN dimasukkan.
+try{if(localStorage.getItem('catatan_keuangan_buka_v1')!=='1')document.body.classList.add('terkunci')}
+catch(e){document.body.classList.add('terkunci')}
+</script>
+<div id="kunci">
+  <div class="kotak">
+    <div class="ikon">🔒</div>
+    <h1>Catatan Keuangan</h1>
+    <input id="pinMasuk" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" maxlength="8">
+    <button class="save" id="pinBuka">Buka</button>
+    <div class="salah" id="pinPesan"></div>
+  </div>
+</div>
 <h1>💰 Catatan Keuangan</h1>
 
 <div class="card">
@@ -141,7 +165,8 @@
 </div>
 
 <div class="card">
-  <h2>Google Sheet (otomatis)</h2>
+  <h2>Google Sheet (penyimpanan bersama)</h2>
+  <div class="status" style="margin:0 0 6px">Data disimpan di Google Sheet kamu, jadi HP dan komputer selalu sama. Isi dua kolom ini di setiap perangkat, cukup sekali.</div>
   <label for="gsUrl">Alamat skrip</label>
   <input id="gsUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
   <label for="gsToken">Kata rahasia</label>
@@ -151,6 +176,19 @@
     <button id="gsSinkron">Sinkron sekarang</button>
   </div>
   <div class="status" id="gsStatus"></div>
+</div>
+
+<div class="card">
+  <h2>Ganti PIN</h2>
+  <label for="pinBaru">PIN baru (4–8 angka)</label>
+  <input id="pinBaru" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <label for="pinUlang">Ulangi PIN baru</label>
+  <input id="pinUlang" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <div class="tools" style="margin-top:12px">
+    <button id="pinGanti">Simpan PIN</button>
+    <button id="pinKunci">Kunci sekarang</button>
+  </div>
+  <div class="status" id="pinStatus">PIN hanya ditanya sekali di tiap perangkat. Setelah itu aplikasi langsung terbuka.</div>
 </div>
 
 <div class="card">
@@ -168,6 +206,7 @@
 <script>
 const KEY='catatan_keuangan_v1';
 const KEY_UTANG='catatan_keuangan_utang_v1';
+const KEY_ANTREAN='catatan_keuangan_antrean_v1';
 const KEY_GS='catatan_keuangan_gsheet_v1';
 const KATEGORI=['Makan','Transport','Belanja','Tagihan','Hiburan','Kesehatan','Pendidikan','Lainnya'];
 const NAMA_BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -176,14 +215,26 @@ const $=id=>document.getElementById(id);
 function muat(k){try{const a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 let data=muat(KEY);
 let utang=muat(KEY_UTANG);
-let gs={url:'',token:''};
+let antrean=muat(KEY_ANTREAN);   // perubahan yang belum terkirim ke Google Sheet
+let gs={url:'',token:'',gabung:false};
 try{gs=Object.assign(gs,JSON.parse(localStorage.getItem(KEY_GS)||'{}'))}catch(e){}
 
+function simpanLokal(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(data));
+    localStorage.setItem(KEY_UTANG,JSON.stringify(utang));
+    localStorage.setItem(KEY_ANTREAN,JSON.stringify(antrean));
+  }catch(e){return false}
+  return true;
+}
+function simpanGs(){try{localStorage.setItem(KEY_GS,JSON.stringify(gs))}catch(e){}}
 const simpanData=()=>{
-  try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(KEY_UTANG,JSON.stringify(utang))}
-  catch(e){alert('Gagal menyimpan data.');return}
+  if(!simpanLokal()){alert('Gagal menyimpan data.');return}
   jadwalSinkron();
 };
+// Catat perubahan untuk dikirim ke Google Sheet (hanya kalau sudah tersambung)
+function antre(op){if(gs.url)antrean.push(op)}
+const salin=o=>Object.assign({},o);
 let jenis='keluar';
 
 $('kategori').innerHTML=KATEGORI.map(k=>`<option>${k}</option>`).join('');
@@ -213,6 +264,8 @@ $('jumlah').addEventListener('input',e=>{
   const d=e.target.value.replace(/\D/g,'');
   e.target.value=d?Number(d).toLocaleString('id-ID'):'';
 });
+// Tekan Enter di kolom isian = Simpan (enak untuk di komputer)
+['nama','jumlah','ket'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')$('simpan').click()}));
 
 function bulanDari(tgl){return tgl.slice(0,7)}
 function labelBulan(b){const p=b.split('-');return NAMA_BULAN[Number(p[1])-1]+' '+p[0]}
@@ -282,32 +335,43 @@ $('simpan').onclick=()=>{
   const tgl=hariIni();
   const ket=$('ket').value.trim();
   if(jenis==='utang'){
-    utang.push({id:Date.now(),tgl,nama,jumlah,ket,lunas:false,tglLunas:''});
+    const rec={id:Date.now(),tgl,nama,jumlah,ket,lunas:false,tglLunas:''};
+    utang.push(rec);antre({op:'set',koleksi:'pj',rec:salin(rec)});
   }else{
-    data.push({id:Date.now(),tgl,nama,jumlah,jenis,kategori:jenis==='keluar'?$('kategori').value:'',ket:jenis==='masuk'?ket:''});
+    const rec={id:Date.now(),tgl,nama,jumlah,jenis,kategori:jenis==='keluar'?$('kategori').value:'',ket:jenis==='masuk'?ket:''};
+    data.push(rec);antre({op:'set',koleksi:'tx',rec:salin(rec)});
   }
   simpanData();
   $('nama').value='';$('jumlah').value='';$('ket').value='';
   isiBulan(bulanDari(tgl));render();
   $('bulanPdf').value=$('bulan').value;
+  $('nama').focus();
 };
 
 $('list').onclick=e=>{
   const btn=e.target.closest('.del');if(!btn)return;
   if(!confirm('Hapus transaksi ini?'))return;
-  data=data.filter(t=>t.id!==Number(btn.dataset.id));
+  const id=Number(btn.dataset.id);
+  data=data.filter(t=>t.id!==id);
+  antre({op:'hapus',koleksi:'tx',id});
   simpanData();isiBulan($('bulan').value);render();
 };
 $('utangList').onclick=e=>{
   const l=e.target.closest('[data-lunas]');
   if(l){
     const u=utang.find(x=>x.id===Number(l.dataset.lunas));
-    if(u&&confirm(u.nama+' sudah bayar '+rp(u.jumlah)+'?')){u.lunas=true;u.tglLunas=hariIni();simpanData();render()}
+    if(u&&confirm(u.nama+' sudah bayar '+rp(u.jumlah)+'?')){
+      u.lunas=true;u.tglLunas=hariIni();
+      antre({op:'set',koleksi:'pj',rec:salin(u)});
+      simpanData();render();
+    }
     return;
   }
   const d=e.target.closest('[data-delutang]');
   if(d&&confirm('Hapus catatan pinjaman ini?')){
-    utang=utang.filter(x=>x.id!==Number(d.dataset.delutang));
+    const id=Number(d.dataset.delutang);
+    utang=utang.filter(x=>x.id!==id);
+    antre({op:'hapus',koleksi:'pj',id});
     simpanData();render();
   }
 };
@@ -366,38 +430,78 @@ $('pdf').onclick=()=>{
   setTimeout(()=>window.print(),150);
 };
 
-/* ===== Sinkron ke Google Sheet (lewat Apps Script milik sendiri) ===== */
+/* ===== Google Sheet sebagai penyimpanan bersama (lewat Apps Script milik sendiri) =====
+   Setiap perubahan dicatat di "antrean", dikirim ke Sheet, lalu seluruh data
+   terbaru dari Sheet dikembalikan dan dipakai. Jadi HP dan komputer selalu sama. */
 function setStatus(t){$('gsStatus').textContent=t}
 function jam(){return new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}
-let timerSinkron=null,sedangSinkron=false,ulangSinkron=false;
+let timerSinkron=null,sedangSinkron=false,ulangSinkron=false,terakhirSinkron=0;
 function jadwalSinkron(){
   if(!gs.url)return;
   clearTimeout(timerSinkron);
-  timerSinkron=setTimeout(()=>sinkron(false),1500);
+  timerSinkron=setTimeout(()=>sinkron(false),1200);
+}
+function terapkanAntrean(st,ops){
+  const m={tx:new Map(st.tx.map(r=>[String(r.id),r])),pj:new Map(st.pj.map(r=>[String(r.id),r]))};
+  ops.forEach(op=>{
+    const k=op.koleksi==='pj'?'pj':'tx';
+    if(op.op==='set'&&op.rec)m[k].set(String(op.rec.id),salin(op.rec));
+    else if(op.op==='hapus')m[k].delete(String(op.id));
+  });
+  return {tx:[...m.tx.values()],pj:[...m.pj.values()]};
 }
 async function sinkron(manual){
   if(!gs.url){if(manual)setStatus('Isi alamat skrip dulu.');return}
   if(sedangSinkron){ulangSinkron=true;return}
   sedangSinkron=true;
-  setStatus('Mengirim ke Google Sheet…');
+  setStatus('Menyinkronkan…');
+  const dikirim=antrean.slice();
   try{
-    const res=await fetch(gs.url,{method:'POST',redirect:'follow',body:JSON.stringify({token:gs.token,transaksi:data,pinjaman:utang})});
+    const res=await fetch(gs.url,{method:'POST',redirect:'follow',body:JSON.stringify({token:gs.token,ops:dikirim})});
     const j=await res.json();
-    setStatus(j.ok?'Tersinkron ✓ pukul '+jam():'Ditolak: '+(j.error||'cek kata rahasia'));
+    if(!j.ok){
+      setStatus('Ditolak: '+(j.error||'cek kata rahasia'));
+    }else{
+      const lokalTx=data,lokalPj=utang;
+      antrean=antrean.slice(dikirim.length);          // yang terkirim sudah diterapkan di Sheet
+      if(!gs.gabung){
+        // Sekali saja per perangkat: data yang hanya ada di perangkat ini ikut dikirim ke Sheet
+        const idTx=new Set(j.transaksi.map(t=>String(t.id)));
+        const idPj=new Set(j.pinjaman.map(u=>String(u.id)));
+        lokalTx.filter(t=>!idTx.has(String(t.id))).forEach(rec=>antrean.push({op:'set',koleksi:'tx',rec:salin(rec)}));
+        lokalPj.filter(u=>!idPj.has(String(u.id))).forEach(rec=>antrean.push({op:'set',koleksi:'pj',rec:salin(rec)}));
+        gs.gabung=true;simpanGs();
+      }
+      // Data dari Sheet + perubahan yang dibuat selagi menunggu
+      const st=terapkanAntrean({tx:j.transaksi,pj:j.pinjaman},antrean);
+      data=st.tx;utang=st.pj;
+      simpanLokal();
+      isiBulan($('bulan').value);render();
+      if(!$('bulanPdf').value)$('bulanPdf').value=$('bulan').value;
+      terakhirSinkron=Date.now();
+      setStatus('Tersinkron ✓ pukul '+jam());
+      if(antrean.length)ulangSinkron=true;
+    }
   }catch(e){
-    setStatus('Gagal sinkron. Cek internet, alamat skrip, dan pengaturan akses skrip ("Siapa saja"). Data tetap aman di HP.');
+    setStatus('Belum bisa terhubung. Perubahan tersimpan di perangkat ini dan akan terkirim otomatis nanti. Cek internet, alamat skrip, dan akses skrip ("Siapa saja").');
   }
   sedangSinkron=false;
   if(ulangSinkron){ulangSinkron=false;sinkron(false)}
 }
 $('gsSimpan').onclick=()=>{
-  gs.url=$('gsUrl').value.trim();gs.token=$('gsToken').value.trim();
-  try{localStorage.setItem(KEY_GS,JSON.stringify(gs))}catch(e){}
-  if(!gs.url){setStatus('Alamat dikosongkan, sinkron dimatikan.');return}
+  const url=$('gsUrl').value.trim();
+  if(url!==gs.url)gs.gabung=false;
+  gs.url=url;gs.token=$('gsToken').value.trim();
+  simpanGs();
+  if(!gs.url){antrean=[];simpanLokal();setStatus('Alamat dikosongkan, sinkron dimatikan. Data tetap ada di perangkat ini.');return}
   if(!/^https:\/\/script\.google\.com\//.test(gs.url)){setStatus('Alamat harus diawali https://script.google.com/');return}
   sinkron(true);
 };
 $('gsSinkron').onclick=()=>sinkron(true);
+// Saat aplikasi dibuka kembali (pindah tab/layar), ambil data terbaru dari Sheet
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&gs.url&&Date.now()-terakhirSinkron>15000)sinkron(false);
+});
 
 /* ===== Data: CSV mentah, cadangan, pulihkan ===== */
 function unduh(nama,isi,tipe){
@@ -425,6 +529,13 @@ $('file').onchange=e=>{
       const ut=Array.isArray(isi)?null:isi.utang;
       if(!Array.isArray(tx)||(ut!==null&&!Array.isArray(ut)))throw 0;
       if(!confirm('Ganti semua data sekarang dengan isi cadangan?'))return;
+      // ganti seluruh isi (juga di Google Sheet): hapus yang ada, lalu tulis isi cadangan
+      data.forEach(t=>antre({op:'hapus',koleksi:'tx',id:t.id}));
+      tx.forEach(t=>antre({op:'set',koleksi:'tx',rec:salin(t)}));
+      if(ut!==null){
+        utang.forEach(u=>antre({op:'hapus',koleksi:'pj',id:u.id}));
+        ut.forEach(u=>antre({op:'set',koleksi:'pj',rec:salin(u)}));
+      }
       data=tx;if(ut!==null)utang=ut;
       simpanData();isiBulan();render();$('bulanPdf').value=$('bulan').value;
     }catch(_){alert('File cadangan tidak valid.')}
@@ -432,12 +543,55 @@ $('file').onchange=e=>{
   r.readAsText(f);e.target.value='';
 };
 
+/* ===== Kunci PIN =====
+   Hanya penghalang untuk orang iseng yang membuka alamat situs ini. Bukan pengaman data:
+   data kamu tidak ada di situs, tapi di HP/komputer kamu dan di Google Sheet (dijaga kata rahasia).
+   Perangkat yang sudah memasukkan PIN diingat selamanya, kecuali data browsernya dihapus. */
+const KEY_PIN='catatan_keuangan_pin_v1';
+const KEY_BUKA='catatan_keuangan_buka_v1';
+const PIN_BAWAAN='239hpu93946';   // sidik dari PIN bawaan (3122)
+function hashPin(p){
+  let h1=0xdeadbeef,h2=0x41c6ce57;const s='keuangan-v1|'+p;
+  for(let i=0,ch;i<s.length;i++){ch=s.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);
+}
+function pinSah(){try{return localStorage.getItem(KEY_PIN)||PIN_BAWAAN}catch(e){return PIN_BAWAAN}}
+const angka=s=>String(s).replace(/\D/g,'');
+['pinMasuk','pinBaru','pinUlang'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=angka(e.target.value)}));
+$('pinBuka').onclick=()=>{
+  const p=angka($('pinMasuk').value);
+  if(p&&hashPin(p)===pinSah()){
+    try{localStorage.setItem(KEY_BUKA,'1')}catch(e){}
+    $('pinPesan').textContent='';$('pinMasuk').value='';
+    document.body.classList.remove('terkunci');
+  }else{
+    $('pinPesan').textContent='PIN salah.';$('pinMasuk').value='';$('pinMasuk').focus();
+  }
+};
+$('pinMasuk').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBuka').click()});
+function setPinStatus(t){$('pinStatus').textContent=t}
+$('pinGanti').onclick=()=>{
+  const a=angka($('pinBaru').value),b=angka($('pinUlang').value);
+  if(a.length<4){setPinStatus('PIN minimal 4 angka.');return}
+  if(a!==b){setPinStatus('Kedua PIN tidak sama.');return}
+  try{localStorage.setItem(KEY_PIN,hashPin(a))}catch(e){setPinStatus('Gagal menyimpan PIN.');return}
+  $('pinBaru').value='';$('pinUlang').value='';
+  setPinStatus('PIN diganti ✓ (berlaku di perangkat ini).');
+};
+$('pinKunci').onclick=()=>{
+  try{localStorage.removeItem(KEY_BUKA)}catch(e){}
+  $('pinMasuk').value='';$('pinPesan').textContent='';
+  document.body.classList.add('terkunci');window.scrollTo(0,0);
+};
+
 /* ===== Mulai ===== */
 setJenis('keluar');isiBulan();render();
 $('bulanPdf').value=$('bulan').value;
 $('gsUrl').value=gs.url;$('gsToken').value=gs.token;
-setStatus(gs.url?'Tersambung. Setiap perubahan dikirim otomatis.':'Belum tersambung ke Google Sheet.');
-if(gs.url)jadwalSinkron();
+setStatus(gs.url?'Tersambung ke Google Sheet.':'Belum tersambung ke Google Sheet.');
+if(gs.url)sinkron(false);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
