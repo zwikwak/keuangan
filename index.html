@@ -117,6 +117,8 @@ catch(e){document.body.classList.add('terkunci')}
   <input id="nama" placeholder="mis. Nasi padang" autocomplete="off">
   <label for="jumlah">Berapa? (Rp)</label>
   <input id="jumlah" inputmode="numeric" placeholder="25.000" autocomplete="off">
+  <label for="tgl">Tanggal</label>
+  <input id="tgl" type="date">
   <div id="katWrap">
     <label for="kategori">Kategori (opsional)</label>
     <select id="kategori"></select>
@@ -332,7 +334,7 @@ $('simpan').onclick=()=>{
   const nama=$('nama').value.trim();
   const jumlah=Number($('jumlah').value.replace(/\D/g,''));
   if(!nama||!jumlah){alert(jenis==='utang'?'Isi nama peminjam dan jumlahnya dulu.':'Isi nama dan jumlahnya dulu.');return}
-  const tgl=hariIni();
+  const tgl=/^\d{4}-\d{2}-\d{2}$/.test($('tgl').value)?$('tgl').value:hariIni();
   const ket=$('ket').value.trim();
   if(jenis==='utang'){
     const rec={id:Date.now(),tgl,nama,jumlah,ket,lunas:false,tglLunas:''};
@@ -343,6 +345,7 @@ $('simpan').onclick=()=>{
   }
   simpanData();
   $('nama').value='';$('jumlah').value='';$('ket').value='';
+  setTglHariIni();   // kembali ke hari ini untuk catatan berikutnya
   isiBulan(bulanDari(tgl));render();
   $('bulanPdf').value=$('bulan').value;
   $('nama').focus();
@@ -586,7 +589,16 @@ $('pinKunci').onclick=()=>{
   document.body.classList.add('terkunci');window.scrollTo(0,0);
 };
 
+/* ===== Tanggal catatan: bawaan hari ini, bisa diganti ===== */
+let tglBawaan='';
+function setTglHariIni(){tglBawaan=hariIni();$('tgl').value=tglBawaan}
+// Kalau aplikasi dibuka lagi di hari yang berbeda dan tanggalnya tidak kamu ubah, ikut hari ini
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&$('tgl').value===tglBawaan&&tglBawaan!==hariIni())setTglHariIni();
+});
+
 /* ===== Mulai ===== */
+setTglHariIni();
 setJenis('keluar');isiBulan();render();
 $('bulanPdf').value=$('bulan').value;
 $('gsUrl').value=gs.url;$('gsToken').value=gs.token;
