@@ -268,7 +268,7 @@ const KEY_GS='catatan_keuangan_gsheet_v1';
 const KEY_KODE='catatan_keuangan_kode_v1';
 const KEY_TOKEN='catatan_keuangan_token_v1';
 // Alamat skrip Google (aman dipublikasikan: tanpa kata sandi tidak bisa membaca atau menulis apa pun)
-const URL_SKRIP='https://script.google.com/macros/s/AKfycbypd5KcwAaub7ENwin38jCy54uIC0MAkQKlftJfDceEFHzREwEc66k0CezOfG7HVzjg/exec';
+const URL_SKRIP='https://script.google.com/macros/s/AKfycbzp1zli_80Nxw3A0H44aUq7LznEoWUGw7shcM8pWa-e1S_KVGwh9eQOG1kDSegwbQ0NxA/exec';
 const KATEGORI=['Makan','Transport','Belanja','Tagihan','Hiburan','Kesehatan','Pendidikan','Lainnya'];
 const NAMA_BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
@@ -278,7 +278,8 @@ let data=muat(KEY);
 let utang=muat(KEY_UTANG);
 let antrean=muat(KEY_ANTREAN);   // perubahan yang belum terkirim ke Google Sheet
 let gs={gabung:false};
-try{gs.gabung=!!JSON.parse(localStorage.getItem(KEY_GS)||'{}').gabung}catch(e){}
+// "sudah digabung" hanya berlaku untuk alamat skrip yang sama; kalau Sheet diganti, data perangkat dikirim lagi ke Sheet baru
+try{const g=JSON.parse(localStorage.getItem(KEY_GS)||'{}');gs.gabung=!!g.gabung&&g.skrip===URL_SKRIP}catch(e){}
 
 function simpanLokal(){
   try{
@@ -288,7 +289,7 @@ function simpanLokal(){
   }catch(e){return false}
   return true;
 }
-function simpanGs(){try{localStorage.setItem(KEY_GS,JSON.stringify({gabung:gs.gabung}))}catch(e){}}
+function simpanGs(){try{localStorage.setItem(KEY_GS,JSON.stringify({gabung:gs.gabung,skrip:URL_SKRIP}))}catch(e){}}
 simpanGs();
 const simpanData=()=>{
   if(!simpanLokal()){alert('Gagal menyimpan data.');return}
