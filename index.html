@@ -136,6 +136,7 @@ catch(e){document.body.classList.add('terkunci')}
     <div><small>Pemasukan</small><b class="masuk-t" id="sMasuk">Rp0</b></div>
     <div><small>Pengeluaran</small><b class="keluar-t" id="sKeluar">Rp0</b></div>
     <div class="saldo"><small>Sisa (pemasukan − pengeluaran)</small><b id="sSaldo">Rp0</b></div>
+    <div class="saldo"><small>Uang di tangan (Sisa − dipinjamkan + dikembalikan)</small><b id="sTangan">Rp0</b><div class="status" id="sTanganRinci" style="margin:4px 0 0;min-height:0"></div></div>
   </div>
 </div>
 
@@ -448,6 +449,21 @@ function render(){
   const s=masuk-keluar;
   $('sSaldo').textContent=rp(s);
   $('sSaldo').className=s<0?'keluar-t':'masuk-t';
+  // Uang di tangan: pinjaman yang kamu berikan mengurangi, pembayaran kembali menambah (hanya pinjaman ke orang)
+  let dip=0,kembali=0,ikh=0;
+  utang.filter(u=>arahDari(u)==='orang').forEach(u=>{
+    if(bulanDari(u.tgl)===b)dip+=num(u.jumlah);
+    const c=salinDalam(u);jadikanEksplisit(c);
+    (c.cicil||[]).forEach(x=>{if(bulanDari(x.tgl)!==b)return;if(jenisCicil(x)==='ikhlas')ikh+=num(x.jumlah);else kembali+=num(x.jumlah)});
+  });
+  const tangan=s-dip+kembali+ikh;
+  $('sTangan').textContent=rp(tangan);
+  $('sTangan').className=tangan<0?'keluar-t':'masuk-t';
+  const rinci=[];
+  if(dip)rinci.push('Dipinjamkan bulan ini −'+rp(dip));
+  if(kembali)rinci.push('Dikembalikan bulan ini +'+rp(kembali));
+  if(ikh)rinci.push('Yang diikhlaskan sudah masuk pengeluaran, jadi tidak dihitung dua kali');
+  $('sTanganRinci').textContent=rinci.join(' · ');
 
   const per={};
   tx.filter(t=>t.jenis==='keluar').forEach(t=>{const k=t.kategori||'Lainnya';per[k]=(per[k]||0)+t.jumlah});
