@@ -172,6 +172,7 @@ catch(e){document.body.classList.add('terkunci')}
   </div>
   <label for="pjFilter">Lihat berdasarkan nama</label>
   <select id="pjFilter" style="margin-bottom:10px"></select>
+  <input type="search" id="pjCari" placeholder="Cari nama / keterangan / jumlah (termasuk yang sudah lama lunas)…" style="margin-bottom:10px">
   <div id="utangList"></div>
 </div>
 
@@ -182,6 +183,7 @@ catch(e){document.body.classList.add('terkunci')}
   </div>
   <label for="hjFilter">Lihat berdasarkan nama</label>
   <select id="hjFilter" style="margin-bottom:10px"></select>
+  <input type="search" id="hjCari" placeholder="Cari nama / keterangan / jumlah (termasuk yang sudah lama lunas)…" style="margin-bottom:10px">
   <div id="hutangList"></div>
 </div>
 
@@ -459,8 +461,8 @@ const salinDalam=o=>JSON.parse(JSON.stringify(o));
 let idTerakhir=0;
 const idBaru=()=>{idTerakhir=Math.max(Date.now(),idTerakhir+1);return idTerakhir};
 const KOTAK={
-  orang:{total:'sUtang',filter:'pjFilter',list:'utangList',dl:'daftarNama',kosong:'Tidak ada pinjaman yang belum dibayar. 🎉',semua:'Semua orang yang belum lunas',bayar:'Cicil'},
-  saya:{total:'sHutang',filter:'hjFilter',list:'hutangList',dl:'daftarNamaH',kosong:'Tidak ada utang. 🎉',semua:'Semua yang belum lunas',bayar:'Bayar'}
+  orang:{total:'sUtang',filter:'pjFilter',cari:'pjCari',list:'utangList',dl:'daftarNama',kosong:'Tidak ada pinjaman yang belum dibayar. 🎉',semua:'Semua orang yang belum lunas',bayar:'Cicil'},
+  saya:{total:'sHutang',filter:'hjFilter',cari:'hjCari',list:'hutangList',dl:'daftarNamaH',kosong:'Tidak ada utang. 🎉',semua:'Semua yang belum lunas',bayar:'Bayar'}
 };
 const filterPj={orang:'',saya:''};
 function daftarOrang(arah){
@@ -519,22 +521,35 @@ function itemPj(u){
     `<button class="mini lebih" data-aksi="${u.id}" aria-label="Menu lainnya">⋯</button></div>${baris}</div>`;
 }
 function kepalaOrang(o,sis,arah){
-  return `<div class="orang"><div class="h"><span>${esc(o.nama)} <button class="mini" data-ganti="${esc(o.key)}" data-arah="${arah}" title="Ganti nama" aria-label="Ganti nama">✎</button></span><span class="utang-t">${rp(sis)}</span></div>`;
+  return `<div class="orang"><div class="h"><span>${esc(o.nama)} <button class="mini" data-ganti="${esc(o.key)}" data-arah="${arah}" title="Ganti nama" aria-label="Ganti nama">✎</button></span><span class="utang-t">${rp(sis)}</span></div>`+(o.items.filter(u=>sisa(u)>0).length>1?`<div style="margin:6px 0"><button class="lunas-btn" data-grup="${esc(o.key)}" data-arah="${arah}">${KOTAK[arah].bayar} semua (${o.items.filter(u=>sisa(u)>0).length} catatan sekaligus)</button></div>`:'');
+}
+function cocokCari(u,q){
+  const bag=[u.nama,u.ket,u.tgl,String(u.jumlah),String(totalPj(u))];
+  (u.cicil||[]).concat(u.tambah||[]).forEach(x=>bag.push(x.ket,x.tgl,String(x.jumlah)));
+  const t=bag.filter(Boolean).join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>t.includes(w.replace(/[.,]/g,''))||t.includes(w));
 }
 function renderDaftar(arah){
   const K=KOTAK[arah];
-  const orang=daftarOrang(arah);
+  const semuaOrang=daftarOrang(arah);
+  const orang=semuaOrang.filter(o=>o.items.some(u=>sisa(u)>0));
+  const q=($(K.cari).value||'').trim();
   $(K.total).textContent=rp(utang.filter(u=>arahDari(u)===arah).reduce((a,u)=>a+sisa(u),0));
-  if(filterPj[arah]&&!orang.some(o=>o.key===filterPj[arah]))filterPj[arah]='';
+  if(filterPj[arah]&&!semuaOrang.some(o=>o.key===filterPj[arah]))filterPj[arah]='';
   $(K.filter).innerHTML=`<option value="">${K.semua}</option>`+orang.map(o=>{
     const s=o.items.reduce((a,u)=>a+sisa(u),0);
     return `<option value="${esc(o.key)}">${esc(o.nama)} — ${s>0?'sisa '+rp(s):'lunas'}</option>`;
   }).join('');
   $(K.filter).value=filterPj[arah];
-  $(K.dl).innerHTML=orang.map(o=>`<option value="${esc(o.nama)}">`).join('');
+  $(K.dl).innerHTML=semuaOrang.map(o=>`<option value="${esc(o.nama)}">`).join('');
   let html='';
+  if(q){
+    const hit=utang.filter(u=>arahDari(u)===arah&&cocokCari(u,q)).sort((a,b)=>(a.lunas?1:0)-(b.lunas?1:0)||b.id-a.id).slice(0,100);
+    html=hit.length?`<div class="sub">${hit.length} hasil untuk “${esc(q)}”</div>`+hit.map(u=>`<div class="sub" style="margin:10px 0 2px">${esc(u.nama)}</div>`+itemPj(u)).join(''):`<div class="empty">Tidak ada yang cocok dengan “${esc(q)}”.</div>`;
+    $(K.list).innerHTML=html;return;
+  }
   if(filterPj[arah]){
-    const o=orang.find(x=>x.key===filterPj[arah]);
+    const o=semuaOrang.find(x=>x.key===filterPj[arah]);
     const dip=o.items.reduce((a,u)=>a+totalPj(u),0),byr=o.items.reduce((a,u)=>a+terbayar(u),0);
     const ik=o.items.reduce((a,u)=>a+sumJenis(u,'ikhlas'),0),sis=o.items.reduce((a,u)=>a+sisa(u),0);
     html+=`<div class="sum" style="margin-bottom:10px"><div><small>Total (termasuk tambahan)</small><b>${rp(dip)}</b></div><div><small>Sudah dibayar</small><b class="masuk-t">${rp(byr)}</b></div>`+
@@ -548,10 +563,12 @@ function renderDaftar(arah){
       const its=o.items.filter(u=>sisa(u)>0).sort((a,b)=>a.id-b.id);
       return kepalaOrang(o,its.reduce((a,u)=>a+sisa(u),0),arah)+its.map(itemPj).join('')+'</div>';
     }).join(''):`<div class="empty">${K.kosong}</div>`;
-    const lunas=utang.filter(u=>arahDari(u)===arah&&u.lunas).sort((a,b)=>b.id-a.id);
+    const lunasSemua=utang.filter(u=>arahDari(u)===arah&&u.lunas);
+    const lunas=lunasSemua.sort((a,b)=>b.id-a.id);
     if(lunas.length){
       html+=`<div class="sub">Sudah lunas</div>`+lunas.map(u=>`<div class="sub" style="margin:10px 0 2px">${esc(u.nama)}</div>`+itemPj(u)).join('');
     }
+
   }
   $(K.list).innerHTML=html;
 }
@@ -707,6 +724,18 @@ function bukaDlg(mode,id){
   $('dlgKet').value='';$('dlgFoto').value='';$('dlgTgl').value=hariIni();
   $('dlg').classList.add('buka');$('dlgJumlah').focus();
 }
+function bukaDlgGrup(key,arah){
+  const its=utang.filter(u=>arahDari(u)===arah&&normNama(u.nama)===key&&sisa(u)>0);if(!its.length)return;
+  const tot=its.reduce((a,u)=>a+sisa(u),0);
+  dlg={mode:'grup',key,arah,uid:null};
+  $('dlgJudul').textContent=arah==='saya'?'Bayar semua utang sekaligus':'Terima pembayaran sekaligus';
+  $('dlgInfo').textContent=its[0].nama+' · '+its.length+' catatan · total sisa '+rp(tot)+'\nJumlah bisa kamu ubah. Dibagi ke catatan paling lama dulu; yang terlunasi otomatis lunas.';
+  $('dlgLabel').textContent='Total dibayar (Rp)';
+  $('dlgKetLabel').textContent='Keterangan (opsional)';
+  $('dlgJumlah').value=tot.toLocaleString('id-ID');
+  $('dlgKet').value='';$('dlgFoto').value='';$('dlgTgl').value=hariIni();
+  $('dlg').classList.add('buka');$('dlgJumlah').focus();
+}
 function tutupDlg(){$('dlg').classList.remove('buka');dlg={mode:'',uid:null}}
 const formatRibu=e=>{const d=e.target.value.replace(/\D/g,'');e.target.value=d?Number(d).toLocaleString('id-ID'):''};
 $('dlgJumlah').addEventListener('input',formatRibu);
@@ -714,6 +743,24 @@ $('dlgJumlah').addEventListener('keydown',e=>{if(e.key==='Enter')$('dlgSimpan').
 $('dlgBatal').onclick=tutupDlg;
 $('dlgSimpan').onclick=async()=>{
   const uid=dlg.uid,mode=dlg.mode;
+  if(mode==='grup'){
+    const key=dlg.key,arah=dlg.arah;
+    const its=utang.filter(u=>arahDari(u)===arah&&normNama(u.nama)===key&&sisa(u)>0).sort((a,b)=>a.tgl<b.tgl?-1:(a.tgl>b.tgl?1:a.id-b.id));
+    const tot=its.reduce((a,u)=>a+sisa(u),0);
+    const j=Number($('dlgJumlah').value.replace(/\D/g,''));
+    const tgl=/^\d{4}-\d{2}-\d{2}$/.test($('dlgTgl').value)?$('dlgTgl').value:hariIni();
+    const ket=$('dlgKet').value.trim();
+    if(!j){alert('Isi jumlahnya dulu.');return}
+    if(j>tot){alert('Melebihi total sisa ('+rp(tot)+').');return}
+    const foto=await siapFoto($('dlgFoto'),'dlgSimpan');
+    if(foto===null)return;
+    tutupDlg();
+    const sn=ambilSnap();
+    let sisaBayar=j;
+    its.forEach(u=>{if(sisaBayar<=0)return;const b=Math.min(sisaBayar,sisa(u));tambahCicil(u,b,tgl,ket,foto);sisaBayar-=b});
+    tampilUndo('Pembayaran '+rp(j)+' dibagi ke catatan.',sn);
+    return;
+  }
   let u=utang.find(x=>x.id===uid);if(!u){tutupDlg();return}
   const j=Number($('dlgJumlah').value.replace(/\D/g,''));
   const tgl=/^\d{4}-\d{2}-\d{2}$/.test($('dlgTgl').value)?$('dlgTgl').value:hariIni();
@@ -879,6 +926,8 @@ function gantiNama(key,arah){
 
 /* --- klik di daftar --- */
 function aksiDaftar(e){
+  const gp=e.target.closest('[data-grup]');
+  if(gp){bukaDlgGrup(gp.dataset.grup,gp.dataset.arah);return}
   const a=e.target.closest('[data-aksi]');
   if(a){bukaAksi(Number(a.dataset.aksi));return}
   const c=e.target.closest('[data-cicil]');
@@ -911,6 +960,7 @@ function aksiDaftar(e){
 }
 $('utangList').onclick=aksiDaftar;
 $('hutangList').onclick=aksiDaftar;
+$('pjCari').oninput=()=>renderDaftar('orang');$('hjCari').oninput=()=>renderDaftar('saya');
 $('pjFilter').onchange=()=>{filterPj.orang=$('pjFilter').value;renderDaftar('orang')};
 $('hjFilter').onchange=()=>{filterPj.saya=$('hjFilter').value;renderDaftar('saya')};
 $('bulan').onchange=render;
